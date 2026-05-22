@@ -1,7 +1,7 @@
 # CRD Portfolio Rebalancing – Technical Assessment
 
 **Candidate:** Sarthak Shinde  
-**Organization:** Charles River Development (CRD) / Alpha Platform Engineering  
+**Organization:** Charles River Development (CRD)
 
 ## Problem summary
 
@@ -102,12 +102,6 @@ tests/test_rebalancer.py::TestValidation::test_zero_total_assets PASSED
 
 ============================== 14 passed in 0.05s ==============================
 ```
-
-*(Python version and timing may differ slightly on your machine.)*
-
-## Manual test cases
-
-See section **Manual test cases** below (also suitable for interview discussion).
 
 ---
 
