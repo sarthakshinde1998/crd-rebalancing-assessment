@@ -1,67 +1,63 @@
-# CRD Portfolio Rebalancing – Technical Assessment
+# CRD Portfolio Rebalancing Assessment
 
-**Candidate:** Sarthak Shinde  
-**Organization:** Charles River Development (CRD)
+Sarthak Shinde
 
-## Problem summary
+## What this is
 
-Account **ABC** has **$100,000** total assets (100% vested). Five securities must each hold **20%** target weight. Current weights differ for **IBM** and **ORCL**; the application must output **shares to buy/sell** per security to reach **zero target variance**.
+Account ABC has $100,000. Each stock should be 20% of the portfolio. Right now IBM is too low and ORCL is too high. The app should work out how many shares to buy or sell to fix that.
+
+The code works for any tickers, not just the five in the example.
+
+## How the math works
+
+```
+variance = current% - target%
+dollar_delta = (target% - current%) / 100 * total_assets
+shares = dollar_delta / unit_price
+```
+
+- variance below zero: buy
+- variance above zero: sell
+- variance zero: no trade
 
 ## Assumptions
 
-1. **Target variance** = `current% − target%` (percentage points, not dollars).
-  - **Negative** variance → underweight → **buy** shares.
-  - **Positive** variance → overweight → **sell** shares (output shown as negative shares or explicit “sell” count).
-2. **Total assets** = $100,000 and is **fixed** for this rebalance (no market movement during calculation).
-3. **Target and current percentages** sum to **100%** for the account.
-4. **Dollar gap** to close for one security:
-  `dollar_delta = (target% − current%) / 100 × total_assets`
-5. **Shares to trade**:
-  `shares = dollar_delta / unit_price`  
-   Positive = buy, negative = sell.
-6. **Fractional shares** are allowed in calculation; UI may round — tests cover both exact decimal and optional integer rounding policy.
-7. **Vesting** is 100%; no lock on selling ORCL.
-8. **No fees, taxes, lot constraints, or minimum trade size** unless stated in extended tests.
-9. Securities with **zero variance** produce **0** shares to trade.
+- Total assets stay at $100,000 for the calculation
+- Target % and current % each add up to 100%
+- Fractional shares are ok
+- No fees or tax
+- Fully vested, so everything can be traded
 
-## Expected output (given problem data)
+## Expected result (ABC account)
 
+| Stock | Action | Shares |
+|-------|--------|--------|
+| IBM | Buy | 66.67 |
+| MSFT | Hold | 0 |
+| ORCL | Sell | 45.45 |
+| AAPL | Hold | 0 |
+| HD | Hold | 0 |
 
-| Security | target% | current% | variance | unit price | Dollar delta | Shares (exact)    |
-| -------- | ------- | -------- | -------- | ---------- | ------------ | ----------------- |
-| IBM      | 20      | 10       | -10      | 150        | +$10,000     | **+66.666…** buy  |
-| MSFT     | 20      | 20       | 0        | 90         | $0           | **0**             |
-| ORCL     | 20      | 30       | +10      | 220        | -$10,000     | **-45.454…** sell |
-| AAPL     | 20      | 20       | 0        | 450        | $0           | **0**             |
-| HD       | 20      | 20       | 0        | 70         | $0           | **0**             |
+IBM needs $10,000 more. ORCL needs $10,000 less. The rest are already at 20%.
 
+## Files
 
-**Check:** Buy $10,000 of IBM and sell $10,000 of ORCL → portfolio shifts 10% from ORCL to IBM; all names at 20% / $20,000 each.
+- `rebalancer.py` - logic and a small demo when you run it
+- `tests/test_rebalancer.py` - automated checks
+- `requirements.txt` - pytest
 
-## Repository layout
-
-```
-crd-rebalancing-assessment/
-├── README.md                 # This file + manual test cases
-├── requirements.txt
-├── rebalancer.py             # Application logic under test
-└── tests/
-    └── test_rebalancer.py    # Automated tests
-```
-
-
-
-## How to run
+## Run it
 
 ```bash
 cd crd-rebalancing-assessment
+python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-python rebalancer.py    # prints BUY/SELL/HOLD table at runtime
-pytest tests/ -v        # runs automated tests
+python rebalancer.py
+pytest tests/ -v
 ```
 
-### Output: `python rebalancer.py`
+### `python rebalancer.py`
 
 ```
 Total assets: $100,000.00
@@ -76,13 +72,12 @@ HD           0.0  HOLD           0.00        0.00
 --------------------------------------------------
 ```
 
-### Output: `pytest tests/ -v`
+### `pytest tests/ -v`
+
+All 14 tests should pass:
 
 ```
 ============================= test session starts ==============================
-platform win32 -- Python 3.x.x, pytest-8.x.x
-cachedir: .pytest_cache
-rootdir: crd-rebalancing-assessment
 collected 14 items
 
 tests/test_rebalancer.py::TestAccountABC::test_ibm_buy_at_runtime PASSED
@@ -100,82 +95,40 @@ tests/test_rebalancer.py::TestValidation::test_percentages_must_sum_to_100 PASSE
 tests/test_rebalancer.py::TestValidation::test_zero_unit_price PASSED
 tests/test_rebalancer.py::TestValidation::test_zero_total_assets PASSED
 
-============================== 14 passed in 0.05s ==============================
+============================== 14 passed ==============================
 ```
-
----
 
 ## Manual test cases
 
-### A. Calculation / output correctness (core scenario)
+**Main scenario**
 
+1. Run ABC data with $100K. IBM buys ~66.67 shares, ORCL sells ~45.45, others 0.
+2. After trades, each line should be worth $20,000 (20%).
+3. Total dollars bought equals total dollars sold.
 
-| ID    | Title                          | Steps / input                                                    | Expected result                                                                  |
-| ----- | ------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| TC-01 | Happy path – given ABC account | Total $100K; IBM 10%/20%/$150; ORCL 30%/20%/$220; others 20%/20% | IBM **+66.67** shares (buy); ORCL **-45.45** shares (sell); MSFT, AAPL, HD **0** |
-| TC-02 | Post-rebalance weights         | After executing TC-01 trades                                     | Each security **20%** of $100K = **$20,000** market value                        |
-| TC-03 | Zero variance rows             | MSFT, AAPL, HD                                                   | **0** shares; no buy/sell                                                        |
-| TC-04 | Dollar neutrality              | Sum of dollar buys and sells                                     | Net **$0** (buy $10K IBM, sell $10K ORCL)                                        |
+**Rules**
 
+4. Negative variance always means buy.
+5. Positive variance always means sell.
+6. Same % gap but cheaper stock = more shares.
 
-### B. Business rules & formula
+**Bad input**
 
+7. Percentages not adding to 100: show error, no trades.
+8. Price is 0 or negative: show error.
+9. Total assets 0 or negative: show error.
 
-| ID    | Title                    | Input variation                 | Expected result                             |
-| ----- | ------------------------ | ------------------------------- | ------------------------------------------- |
-| TC-05 | Negative variance = buy  | IBM variance -10                | Positive share count                        |
-| TC-06 | Positive variance = sell | ORCL variance +10               | Negative share count (or sell quantity)     |
-| TC-07 | Target = current         | Any security with 0 variance    | 0 shares                                    |
-| TC-08 | Different unit prices    | Same 10% gap, price $1 vs $1000 | More shares when price low, fewer when high |
+**UI (if there is a screen)**
 
+10. Table shows security, %, variance, price, and output.
+11. Total assets shows $100,000.
+12. Output matches the calculator.
 
-### C. Data validation / negative tests
+**Nice to have**
 
-
-| ID    | Title                         | Input              | Expected result                       |
-| ----- | ----------------------------- | ------------------ | ------------------------------------- |
-| TC-09 | Percentages do not sum to 100 | current% sum = 95% | Error or validation message; no trade |
-| TC-10 | Zero unit price               | price = 0          | Error; divide-by-zero prevented       |
-| TC-11 | Negative unit price           | price < 0          | Error                                 |
-| TC-12 | Zero total assets             | total = 0          | All shares 0 or error                 |
-| TC-13 | Negative total assets         | total < 0          | Error                                 |
-| TC-14 | Missing security row          | 4 of 5 securities  | Error or incomplete output flagged    |
-| TC-15 | Null target/current %         | Empty field        | Validation error                      |
-
-
-### D. Rounding & precision
-
-
-| ID    | Title                            | Input                   | Expected result                                                        |
-| ----- | -------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
-| TC-16 | Fractional shares displayed      | IBM @ $150              | 66.666… or policy-rounded value; document rounding                     |
-| TC-17 | Rounded shares – portfolio drift | Round IBM up, ORCL down | Post-trade total may drift slightly from exact 20%; document tolerance |
-
-
-### E. UI / integration (if application has a screen)
-
-
-| ID    | Title                     | Expected result                                                                       |
-| ----- | ------------------------- | ------------------------------------------------------------------------------------- |
-| TC-18 | Table columns             | All columns present: Security, target%, current%, variance, unit price, output shares |
-| TC-19 | Total asset display       | Shows $100,000                                                                        |
-| TC-20 | Export / submit rebalance | Output matches recalculated manual values                                             |
-
-
-### F. Non-functional (light)
-
-
-| ID    | Title       | Expected result                             |
-| ----- | ----------- | ------------------------------------------- |
-| TC-21 | Performance | 1000 securities completes within agreed SLA |
-| TC-22 | Audit       | Output logged with inputs and timestamp     |
-
-
----
+13. Fractional shares shown clearly.
+14. Large list of securities still finishes in reasonable time.
 
 ## Automated tests
 
-Implemented in `tests/test_rebalancer.py` using **pytest**. They validate share counts for the provided dataset and additional edge cases.
-
-
-
+See `tests/test_rebalancer.py`. They check the ABC numbers, buy/sell logic for random tickers, and a few validation cases.

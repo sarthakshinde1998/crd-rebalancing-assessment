@@ -96,3 +96,7 @@ class TestValidation:
     def test_zero_unit_price(self):
         with pytest.raises(RebalanceError, match="unit_price"):
             calculate_trade(Holding("X", 20, 10, 0), TOTAL_ASSETS)
+
+    def test_zero_total_assets(self):
+        with pytest.raises(RebalanceError, match="total_assets"):
+            rebalance_portfolio(abc_holdings(), 0)
