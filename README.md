@@ -49,26 +49,7 @@ crd-rebalancing-assessment/
     └── test_rebalancer.py    # Automated tests
 ```
 
-## Setup (IntelliJ / PyCharm — fix red underline on `pytest`)
 
-The red line means **pytest is not installed** for the Python interpreter IntelliJ is using.
-
-**In the project folder, in Terminal:**
-
-```bash
-cd crd-rebalancing-assessment
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-**In IntelliJ:**
-
-1. **File → Project Structure → Project** → set **SDK** to `.venv\Scripts\python.exe` (or **Settings → Python Interpreter** → add `.venv`).
-2. Right-click the `tests` folder → **Mark Directory as → Test Sources Root** (optional).
-3. Wait for indexing; the `import pytest` warning should disappear.
-
-If it persists: **File → Invalidate Caches → Invalidate and Restart**.
 
 ## How to run
 
