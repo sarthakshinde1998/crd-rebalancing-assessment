@@ -1,6 +1,18 @@
 """
 Automated tests for portfolio rebalancing share calculations.
+
+Run from project root (recommended):
+  python -m pytest tests/ -v
+
+Or from this folder:
+  python test_rebalancer.py
 """
+
+import sys
+from pathlib import Path
+
+# Allow "from rebalancer import ..." when run from tests/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
@@ -100,3 +112,7 @@ class TestValidation:
     def test_zero_total_assets(self):
         with pytest.raises(RebalanceError, match="total_assets"):
             rebalance_portfolio(abc_holdings(), 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

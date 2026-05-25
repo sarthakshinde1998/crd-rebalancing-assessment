@@ -92,6 +92,14 @@ def calculate_trade(holding: Holding, total_assets: float) -> TradeInstruction:
       dollar_delta = (target% - current%) / 100 * total_assets
       shares       = dollar_delta / unit_price   (positive = buy, negative = sell)
     """
+    if total_assets <= 0:
+        raise RebalanceError("total_assets must be positive")
+
+    if holding.unit_price <= 0:
+        raise RebalanceError(
+            f"unit_price must be positive for {holding.security}, got {holding.unit_price}"
+        )
+
     dollar_delta = (holding.target_pct - holding.current_pct) / 100.0 * total_assets
     signed_shares = dollar_delta / holding.unit_price
     variance = holding.variance
